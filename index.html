@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0722">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<title>3iii App – clickable prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;1,800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#07051a}
+*{box-sizing:border-box}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+a{color:#f5c04e}a:hover{color:#ffd978}
+.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.gold{background:linear-gradient(180deg,#f9da84,#d9a036);color:#1c1206;font-weight:700;border-radius:999px}
+.chip{height:36px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.24);font-size:13px;white-space:nowrap;flex:none;color:#e9e5ff}
+.chip.on,.tab.on,.mode.on{background:linear-gradient(180deg,#f9da84,#d9a036);color:#1c1206;border-color:transparent;font-weight:700}
+.tab{flex:1;height:40px;border-radius:999px;font-size:14px;color:#ddd8f5;text-align:center}
+.ut{padding:10px 0;color:#b3add3;font-size:15px;border-bottom:2px solid transparent;flex:1;text-align:center}.ut.on{color:#f5c04e;border-color:#f5c04e}
+.nav{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;color:#bdb7da;padding-top:10px;min-height:56px;text-align:center}.nav.on{color:#f5c04e;font-weight:700}
+.card{background:#171236;border:1px solid rgba(167,139,250,.2);border-radius:16px}
+.scroll{overflow-y:auto;scrollbar-width:none}.scroll::-webkit-scrollbar{display:none}
+.field{display:flex;align-items:center;gap:12px;height:52px;padding:0 16px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);color:#cfc9ea}
+.field input{flex:1;min-width:0;background:none;border:0;outline:0;color:#fff;font:inherit;font-size:15px}
+.field input::placeholder{color:#b8b2d6}
+.mode{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 0;border-radius:14px;border:1px solid rgba(255,255,255,.18);font-size:13px}
+.ico{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:12px}
+.liked{color:#ff6b8a}.liked .i{fill:#ff6b8a}
+.logo{filter:brightness(0) invert(1)}
+</style>
+<style>
+html,body{height:100%}
+body{display:flex;align-items:center;justify-content:center;min-height:100vh}
+#root{transform-origin:center center}
+@media (max-width: 500px){ body{display:block} #root{transform:none!important} #root .app{width:100vw!important;height:100vh!important;height:100dvh!important} }
+@media (min-width: 501px){ #root .app{border-radius:44px;box-shadow:0 0 0 10px #1b1640,0 30px 80px rgba(0,0,0,.6)} }
+</style>
+<script src="https://unpkg.com/htm@3.1.1/preact/standalone.umd.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const { html, Component, render } = htmPreact;
+
+class App extends Component {
+  constructor(p) {
+    super(p);
+    this.state = { screen: 'login', hist: [], slide: 0, perfF: 'All', acF: 'All Courses', comF: 'All', ctab: 'lessons', ltab: 'lesson', pmode: 'mirror', recording: false, recSecs: 0, done2: false, saved: false, liked: false, disc: 'dance', stab: 'practice', mic: true, cam: true, callOn: true, draft: '', sent: [], booking: null, bookings: 0, toast: '', music: false, vid: null };
+  }
+  componentWillUnmount() { clearTimeout(this.tt); clearInterval(this.rt); this.stopMusic(); }
+  go(s) {
+    if (s === this.state.screen) return;
+    const hist = this.state.screen === 'login' ? [] : this.state.hist.concat(this.state.screen).slice(-20);
+    this.setState({ screen: s, hist: s === 'login' ? [] : hist });
+    if (this.scroller) this.scroller.scrollTop = 0;
+    if (s === 'login') this.stopMusic();
+  }
+  back() {
+    const h = this.state.hist.slice();
+    const prev = h.pop() || 'home';
+    this.setState({ screen: prev, hist: h });
+    if (this.scroller) this.scroller.scrollTop = 0;
+  }
+  say(t) { clearTimeout(this.tt); this.setState({ toast: t }); this.tt = setTimeout(() => this.setState({ toast: '' }), 2000); }
+  openVid(v) { this.setState({ vid: v }); this.go('video'); }
+  startMusic() {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) { this.say('Audio not supported here'); return; }
+    const ctx = new AC(); const master = ctx.createGain(); master.gain.value = 0.0001; master.connect(ctx.destination);
+    master.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + 1.5);
+    [130.81, 196.0, 261.63, 130.81 * 0.5].forEach((f, i) => {
+      const o = ctx.createOscillator(); o.type = i === 3 ? 'sine' : 'sawtooth'; o.frequency.value = f; o.detune.value = (i - 1.5) * 3;
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
+      const g = ctx.createGain(); g.gain.value = i === 3 ? 0.5 : 0.12;
+      const lfo = ctx.createOscillator(); lfo.frequency.value = 0.25 + i * 0.07; const lg = ctx.createGain(); lg.gain.value = 0.06; lfo.connect(lg); lg.connect(g.gain); lfo.start();
+      o.connect(lp); lp.connect(g); g.connect(master); o.start();
+    });
+    this.ctx = ctx; this.setState({ music: true });
+  }
+  stopMusic() { if (this.ctx) { try { this.ctx.close(); } catch (e) {} this.ctx = null; } if (this.state.music) this.setState({ music: false }); }
+  renderVals() {
+    const S = this.state;
+    const I = { singer: 'assets/hero-singer.jpg', dancer: 'assets/hero-dancer.jpg', sitar: 'assets/hero-sitar.jpg', thDancer: 'assets/th-dancer.jpg', thClassical: 'assets/th-classical.jpg', thGuitar: 'assets/th-guitar.jpg', cVocal: 'assets/c-vocal.jpg', cContemp: 'assets/c-contemp.jpg', cFashion: 'assets/c-fashion.jpg', feet: 'assets/l-feet.jpg', wMic: 'assets/w-mic.jpg', wDress: 'assets/w-dress.jpg', liveDance: 'assets/live-dance.jpg', liveSing: 'assets/live-sing.jpg', liveFashion: 'assets/live-fashion.jpg', tDance: 'assets/t-dance.jpg', tSing: 'assets/t-sing.jpg', tFashion: 'assets/t-fashion.jpg', pDance1: 'assets/p-dance1.jpg', pDance2: 'assets/p-dance2.jpg', pRunway: 'assets/p-runway.jpg' };
+    const scr = S.screen;
+    const names = ['login', 'home', 'perf', 'video', 'academy', 'course', 'lesson', 'workshops', 'booked', 'community', 'studio', 'myspace', 'notif'];
+    const is = {}; names.forEach((n) => { is[n] = scr === n; }); is.shell = scr !== 'login';
+    const go = {}; names.forEach((n) => { go[n] = () => this.go(n); });
+    go.back = () => this.back();
+    const msgs = { forgot: 'A reset link would be sent (prototype)', share: 'Share sheet opens here (prototype)', more: 'Full list coming in the real app', next: 'Next lesson: 03. Hand Gestures (sample)', dl: 'Download starts here (prototype)', comments: 'Comments open here (prototype)', audition: 'Audition sign-up opens here (prototype)', rec: 'Opens your recording (prototype)' };
+    Object.keys(msgs).forEach((k) => { go['toast_' + k] = () => this.say(msgs[k]); });
+    const tabRoot = { home: 'home', perf: 'perf', video: 'perf', academy: 'academy', course: 'academy', lesson: 'academy', workshops: 'workshops', booked: 'workshops', community: 'community' };
+    const nav = {}; ['home', 'perf', 'academy', 'workshops', 'community'].forEach((n) => { nav[n] = tabRoot[scr] === n ? 'on' : ''; });
+    const topLevel = ['home', 'perf', 'academy', 'workshops', 'community'].indexOf(scr) >= 0;
+    const V = (t, sub, img, desc) => ({ t, title: t, sub, img, desc: desc || 'A sample description for this performance. Real episode details will come from the 3iii content team.' });
+    const finale = V('Grand Finale Performance', 'Season 7 · Episode 12', I.singer, 'A breathtaking finale featuring the best talent from across the season.');
+    const slidesData = [{ a: 'LATEST', b: 'PERFORMANCES', img: I.singer, v: finale }, { a: 'CLASSICAL', b: 'MASTERCLASS', img: I.dancer, v: V('Classical Showcase', 'Season 7 · Episode 9', I.dancer) }, { a: 'SOUNDS OF', b: 'INDIA', img: I.sitar, v: V('Sitar Night Special', 'Season 7 · Episode 10', I.sitar) }];
+    const hs = slidesData[S.slide];
+    const hero = { a: hs.a, b: hs.b, img: hs.img, open: () => this.openVid(hs.v) };
+    const slides = slidesData.map((s, i) => ({ label: 'Show slide ' + (i + 1), pick: () => this.setState({ slide: i }), dot: i === S.slide ? 'display:block;width:18px;height:6px;border-radius:3px;background:#f5c04e' : 'display:block;width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.5)' }));
+    const featured = [V('Street Dance Battle', 'Season 7 · Episode 8', I.thDancer), V('Classical Solo', 'Season 7 · Episode 6', I.thClassical), V('Unplugged Guitar', 'Season 7 · Episode 5', I.thGuitar)].map((v) => ({ t: v.t, img: v.img, open: () => this.openVid(v) }));
+    const chips = (arr, cur, key) => arr.map((label) => ({ label, cls: label === cur ? 'on' : '', pick: () => this.setState({ [key]: label }) }));
+    const allPerf = [{ t: 'Best Performances', cat: 'Dance', len: '24 min', img: I.thClassical }, { t: 'Top Auditions', cat: 'Dance', len: '18 min', img: I.thDancer }, { t: 'Unplugged Nights', cat: 'Music', len: '21 min', img: I.thGuitar }, { t: 'Sitar Sessions', cat: 'Music', len: '15 min', img: I.sitar }, { t: 'Runway Highlights', cat: 'Fashion', len: '12 min', img: I.cFashion }, { t: 'Episode 11: Semi Final', cat: 'Episodes', len: '42 min', img: I.singer }];
+    const perfList = allPerf.filter((p) => S.perfF === 'All' || p.cat === S.perfF).map((p) => ({ ...p, open: () => this.openVid(V(p.t, 'Season 7 · ' + p.cat, p.img)) }));
+    const allCourses = [{ t: 'Vocal Training', n: '12 Lessons', img: I.cVocal, cat: 'Music' }, { t: 'Contemporary Dance', n: '10 Lessons', img: I.cContemp, cat: 'Dance' }, { t: 'Fashion & Styling', n: '8 Lessons', img: I.cFashion, cat: 'Fashion' }];
+    const courses = allCourses.filter((c) => S.acF === 'All Courses' || c.cat === S.acF);
+    const ctabs = ['Lessons', 'About', 'Instructor'].map((l) => ({ label: l, cls: S.ctab === l.toLowerCase() ? 'on' : '', pick: () => this.setState({ ctab: l.toLowerCase() }) }));
+    const ct = { lessons: S.ctab === 'lessons', about: S.ctab === 'about', instructor: S.ctab === 'instructor' };
+    const mark = (d) => d ? 'width:26px;height:26px;border-radius:50%;background:#f5c04e;display:flex;align-items:center;justify-content:center;flex:none' : 'width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.5);flex:none';
+    const lessons = [{ t: '01. Introduction to the Form', d: '08:24', img: I.thClassical, done: true }, { t: '02. Basic Postures (Sthanas)', d: '12:10', img: I.feet, done: S.done2 }, { t: '03. Hand Gestures (Mudras)', d: '10:45', img: I.dancer, done: false }, { t: '04. Footwork Basics', d: '14:02', img: I.feet, done: false }].map((l) => ({ ...l, mark: mark(l.done) }));
+    const ltabs = ['Lesson', 'Practice', 'Resources'].map((l) => ({ label: l, cls: S.ltab === l.toLowerCase() ? 'on' : '', pick: () => this.setState({ ltab: l.toLowerCase() }) }));
+    const lt = { lesson: S.ltab === 'lesson', practice: S.ltab === 'practice', resources: S.ltab === 'resources' };
+    const pmodes = [['mirror', 'Mirror Mode'], ['record', S.recording ? 'Stop' : 'Record'], ['compare', 'Compare']].map(([k, label]) => ({ label, cls: S.pmode === k ? 'on' : '', pick: () => {
+      if (k === 'record') {
+        if (S.recording) { clearInterval(this.rt); this.setState({ recording: false, pmode: 'compare' }); this.say('Recording saved to My Practice (prototype)'); }
+        else { this.setState({ recording: true, recSecs: 0, pmode: 'record' }); clearInterval(this.rt); this.rt = setInterval(() => this.setState((st) => ({ recSecs: st.recSecs + 1 })), 1000); }
+      } else { this.setState({ pmode: k }); if (k === 'compare') this.say('Side-by-side compare (prototype)'); }
+    } }));
+    const doneN = S.done2 ? 2 : 1; const pct = Math.round(doneN / 12 * 100);
+    const progress = { text: doneN + ' of 12 Lessons', pct: pct + '%', pctText: pct + '%', done: doneN };
+    const resources = [{ t: 'Posture guide (PDF)', s: 'Sample file · 2 pages' }, { t: 'Practice music track', s: 'Sample audio · 3 min' }, { t: 'Glossary of sthanas', s: 'Sample file · 1 page' }];
+    const book = (t, when, where) => () => { this.setState((st) => ({ booking: { t, when, where }, bookings: st.bookings + 1 })); this.go('booked'); };
+    const workshops = [{ t: 'Vocal Expression & Stage Presence', when: '31 Aug', where: 'Mumbai', img: I.wMic }, { t: 'Fashion Styling for Performers', when: '7 Sep', where: 'Delhi', img: I.wDress }, { t: 'Contemporary Dance Lab', when: '14 Sep', where: 'Bengaluru', img: I.cContemp }].map((w) => ({ ...w, book: book(w.t, w.when, w.where) }));
+    const D = { dance: { title: 'Dance Practice', live: I.liveDance, teacher: I.tDance, who: 'Teacher', recs: [{ t: 'Practice 01', d: 'Yesterday, 6:24 PM', img: I.pDance1, fb: 'Lovely lines. Keep your knees wider in the aramandi.' }, { t: 'Practice 02', d: '20 Aug, 4:10 PM', img: I.pDance2, fb: 'Good balance. Hold the final pose two counts longer.' }] }, sing: { title: 'Singing Practice', live: I.liveSing, teacher: I.tSing, who: 'Teacher', recs: [{ t: 'Song Practice – Take 1', d: 'Today, 5:30 PM', img: I.liveSing, fb: 'Pitch is steady. Breathe before the long phrase.' }, { t: 'Song Practice – Take 2', d: '18 Aug, 7:10 PM', img: I.cVocal, fb: 'Nice expression in the chorus.' }] }, fashion: { title: 'Fashion Practice', live: I.liveFashion, teacher: I.tFashion, who: 'Mentor', recs: [{ t: 'Runway Walk – Take 1', d: 'Yesterday, 7:15 PM', img: I.pRunway, fb: 'Shoulders back, slow down at the turn.' }, { t: 'Posing – Take 1', d: '19 Aug, 6:20 PM', img: I.liveFashion, fb: 'Strong angles. Relax the hands.' }] } };
+    const st = D[S.disc];
+    const discs = [['dance', 'Dance'], ['sing', 'Singing'], ['fashion', 'Fashion']].map(([k, label]) => ({ label, cls: S.disc === k ? 'on' : '', pick: () => this.setState({ disc: k }) }));
+    const stabs = [['practice', 'Practice'], ['recordings', 'Recordings'], ['chat', st.who + ' Chat']].map(([k, label]) => ({ label, cls: S.stab === k ? 'on' : '', pick: () => this.setState({ stab: k }) }));
+    const sv = { practice: S.stab === 'practice', recordings: S.stab === 'recordings', chat: S.stab === 'chat' };
+    const them = 'align-self:flex-start;max-width:78%;padding:10px 14px;border-radius:16px 16px 16px 4px;background:#241c55;font-size:14px;line-height:1.4';
+    const me = 'align-self:flex-end;max-width:78%;padding:10px 14px;border-radius:16px 16px 4px 16px;background:#f5c04e;color:#1c1206;font-size:14px;line-height:1.4';
+    const chat = [{ text: 'Hi! I watched your last recording – great progress this week.', style: them }, { text: 'Thank you! Could you check my footwork in Practice 02?', style: me }, { text: 'Sure. Try the slow version first, then record again.', style: them }].concat(S.sent.map((t) => ({ text: t, style: me })));
+    const menu = [['My Learning', 'course'], ['Practice Studio', 'studio'], ['Saved Videos', 'perf'], ['My Bookings', 'workshops'], ['Notifications', 'notif'], ['Sign Out', 'login']].map(([label, s]) => ({ label, go: () => this.go(s) }));
+    const notifs = [{ t: 'New episode: Grand Finale is live', s: '2h ago', go: () => this.openVid(finale) }, { t: 'Your teacher left feedback on Practice 01', s: '5h ago', go: () => { this.setState({ stab: 'recordings', disc: 'dance' }); this.go('studio'); } }, { t: 'Classical Dance Masterclass – seats filling fast', s: '1d ago', go: () => this.go('workshops') }, { t: 'Auditions open for Season 8', s: '2d ago', go: () => this.go('community') }];
+    const showComPost = S.comF === 'All' || S.comF === 'Updates' || S.comF === 'Highlights';
+    const showAud = S.comF === 'All' || S.comF === 'Auditions' || S.comF === 'Updates';
+    return {
+      is, go, nav, showBack: !topLevel, showMenu: topLevel, hero, slides, featured,
+      setScroller: (el) => { this.scroller = el; }, setVideo: (el) => { this.video = el; },
+      playVideo: () => { if (this.video) { this.video.play().catch(() => {}); } },
+      vid: S.vid || finale, openFinale: () => this.openVid(finale),
+      toggleSave: () => { this.setState({ saved: !S.saved }); this.say(S.saved ? 'Removed from Saved' : 'Saved to My Space'); },
+      saveColor: S.saved ? '#f5c04e' : '#ffffff', saveFill: S.saved ? '#f5c04e' : 'none',
+      perfChips: chips(['All', 'Dance', 'Music', 'Fashion', 'Episodes'], S.perfF, 'perfF'), perfList,
+      acChips: chips(['All Courses', 'Dance', 'Music', 'Fashion'], S.acF, 'acF'), courses,
+      comChips: chips(['All', 'Updates', 'Auditions', 'Highlights'], S.comF, 'comF'), com: { showPost: showComPost, showAud },
+      ctabs, ct, lessons, ltabs, lt, pmodes, progress, resources, recording: S.recording, recSecs: String(S.recSecs).padStart(2, '0'),
+      mirrorFlip: S.pmode === 'mirror' ? 'scaleX(-1)' : 'none',
+      completeCls: S.done2 ? 'gold' : '', completeLabel: S.done2 ? '✓ Completed' : '✓ Mark as Complete',
+      toggleDone: () => { this.setState({ done2: !S.done2 }); if (!S.done2) this.say('Lesson 02 marked complete'); },
+      workshops, bookMaster: book('Classical Dance Masterclass', '24 Aug', 'Kolkata'), booking: S.booking || { t: '', when: '', where: '' },
+      likes: S.liked ? 129 : 128, likeCls: S.liked ? 'liked' : '', toggleLike: () => this.setState({ liked: !S.liked }),
+      discs, stabs, sv, st, call: { on: S.callOn, off: !S.callOn },
+      camOpacity: S.cam ? '1' : '0.15',
+      micBg: S.mic ? 'rgba(255,255,255,.18)' : '#6b6b7b', camBg: S.cam ? 'rgba(255,255,255,.18)' : '#6b6b7b', callBg: S.callOn ? '#e11d48' : '#16a34a',
+      toggleMic: () => { this.setState({ mic: !S.mic }); this.say(S.mic ? 'Microphone off' : 'Microphone on'); },
+      toggleCam: () => this.setState({ cam: !S.cam }), toggleCall: () => this.setState({ callOn: !S.callOn }),
+      chat, draft: S.draft, onDraft: (e) => this.setState({ draft: e.target.value }),
+      send: () => { const t = S.draft.trim(); if (!t) return; this.setState({ sent: S.sent.concat(t), draft: '' }); setTimeout(() => this.say(st.who + ' will reply in the real app'), 600); },
+      menu, notifs, savedCount: S.saved ? 1 : 0, bookingCount: S.bookings,
+      music: { on: S.music, off: !S.music, label: S.music ? 'Pause music' : 'Play music', status: S.music ? 'Playing · generated sample sound' : 'Tap play to listen' },
+      toggleMusic: () => { if (S.music) this.stopMusic(); else this.startMusic(); },
+      hasToast: !!S.toast, toast: S.toast
+    };
+  }
+  render() { return view(this.renderVals()); }
+}
+function view(v) {
+  with (v) { return html`<div class="app" style="width: 390px; height: 844px; position: relative; overflow: hidden; font-family: Montserrat, system-ui, sans-serif; color: #fff; background: radial-gradient(120% 60% at 50% 0%, #2a1366 0%, #120c35 45%, #0a0722 100%)">
+
+
+${is.login && html`
+<div class="scroll" style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: stretch; padding: 28px 28px 24px">
+  <img src="assets/logo-3iii.png" alt="3iii International Indian Icon" class="logo" style="width: 160px; align-self: center" />
+  <img src="assets/login-mic.jpg" alt="" style="width: calc(100% + 56px); margin: 6px -28px 0; height: 118px; object-fit: cover; -webkit-mask-image: linear-gradient(180deg, transparent, #000 25%, #000 70%, transparent); mask-image: linear-gradient(180deg, transparent, #000 25%, #000 70%, transparent)" />
+  <h1 style="margin: 4px 0 6px; font-size: 30px; font-weight: 700; text-align: center">Welcome Back</h1>
+  <p style="margin: 0 0 24px; font-size: 15px; color: #cfc9ea; text-align: center">Sign in to continue your journey</p>
+  <div style="display: flex; flex-direction: column; gap: 14px">
+    <label class="field"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><input type="text" placeholder="Email or Phone" aria-label="Email or phone" /></label>
+    <label class="field"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><input type="password" placeholder="Password" aria-label="Password" /></label>
+  </div>
+  <button onClick="${go.toast_forgot}" style="align-self: flex-end; margin: 12px 0 20px; font-size: 14px; color: #e9e5ff">Forgot Password?</button>
+  <button class="gold" onClick="${go.home}" style="height: 54px; font-size: 18px; text-align: center">Log In</button>
+  <div style="display: flex; align-items: center; gap: 12px; margin: 24px 0 16px; font-size: 13px; color: #c3bde0"><span style="flex: 1; height: 1px; background: rgba(255,255,255,.2)"></span>Or continue with<span style="flex: 1; height: 1px; background: rgba(255,255,255,.2)"></span></div>
+  <div style="display: flex; justify-content: center; gap: 16px">
+    <button onClick="${go.home}" aria-label="Continue with Google" class="card" style="width: 76px; height: 50px; font-size: 20px; font-weight: 800; text-align: center; color: #fff">G</button>
+    <button onClick="${go.home}" aria-label="Continue with Apple" class="card" style="width: 76px; height: 50px; display: flex; align-items: center; justify-content: center"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="#fff" d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.9-3-.8C7 7.3 5.6 8.2 4.8 9.6c-1.7 2.9-.4 7.2 1.2 9.5.8 1.1 1.7 2.4 2.9 2.4 1.2 0 1.6-.8 3-.8s1.8.8 3 .7c1.3 0 2.1-1.1 2.9-2.3.9-1.3 1.3-2.6 1.3-2.7-.1 0-2.6-1-2.7-3.8zM14.1 5.6c.6-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z"/></svg></button>
+    <button onClick="${go.home}" aria-label="Continue with Facebook" class="card" style="width: 76px; height: 50px; font-size: 22px; font-weight: 800; text-align: center; color: #4c8dff">f</button>
+  </div>
+  <p style="margin: 18px 0 0; font-size: 14px; text-align: center; color: #d8d3f0">Don’t have an account? <button onClick="${go.home}" style="color: #f5c04e; font-weight: 700">Sign Up</button></p>
+  <p style="margin: 18px 0 0; font-size: 11px; letter-spacing: .12em; text-align: center; color: #a9a3c9">PROTOTYPE · SAMPLE CONTENT</p>
+</div>
+`}
+
+
+${is.shell && html`
+<div style="position: absolute; inset: 0; display: flex; flex-direction: column">
+  
+  <div style="flex: none; height: 84px; display: flex; align-items: center; justify-content: space-between; padding: 14px 18px 4px">
+    ${showBack && html`<button onClick="${go.back}" aria-label="Back" style="width: 44px; height: 44px; display: flex; align-items: center"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 26px; height: 26px"><path d="M15 5l-7 7 7 7"/></svg></button>`}
+    ${showMenu && html`<button onClick="${go.myspace}" aria-label="Menu and My Space" style="width: 44px; height: 44px; display: flex; align-items: center"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 26px; height: 26px"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>`}
+    <button onClick="${go.home}" aria-label="3iii home"><img src="assets/logo-3iii.png" alt="3iii International Indian Icon" class="logo" style="height: 58px; display: block" /></button>
+    <button onClick="${go.notif}" aria-label="Notifications" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: flex-end; position: relative"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 26px; height: 26px"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span style="position: absolute; top: 8px; right: -2px; width: 9px; height: 9px; border-radius: 50%; background: #f5c04e"></span></button>
+  </div>
+
+  <div class="scroll" ref="${setScroller}" style="flex: 1; min-height: 0; padding: 4px 18px 24px">
+
+  
+  ${is.home && html`
+    <div style="position: relative; height: 200px; border-radius: 18px; overflow: hidden; border: 1px solid rgba(167,139,250,.3)">
+      <img src="${hero.img}" alt="" style="position: absolute; right: 0; top: 0; height: 100%; width: 62%; object-fit: cover" />
+      <div style="position: absolute; inset: 0; background: linear-gradient(90deg, #1a0f4a 38%, rgba(26,15,74,0) 75%)"></div>
+      <div style="position: absolute; left: 20px; top: 36px; display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 26px; font-weight: 800; font-style: italic; line-height: 1">${hero.a}</span>
+        <span style="font-size: 26px; font-weight: 800; font-style: italic; line-height: 1; color: #f5c04e">${hero.b}</span>
+        <button onClick="${hero.open}" style="display: flex; align-items: center; gap: 10px; margin-top: 18px; font-size: 14px"><span class="gold" style="width: 32px; height: 32px; display: flex; align-items: center; justify-content: center"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="#1c1206"/></svg></span>Watch Now</button>
+      </div>
+      <div style="position: absolute; bottom: 10px; left: 0; right: 0; display: flex; justify-content: center; gap: 4px">
+        ${slides.map((s) => html`<button onClick="${s.pick}" aria-label="${s.label}" style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center"><span style="flex: none; ${s.dot}"></span></button>`)}
+      </div>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px">
+      <button onClick="${go.perf}" style="height: 92px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 600; background: linear-gradient(135deg, #1d2a8a, #141a55); border: 1px solid rgba(120,140,255,.35)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 30px; height: 30px"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z"/></svg>Performances</button>
+      <button onClick="${go.academy}" style="height: 92px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 600; background: linear-gradient(135deg, #5b23b8, #34137a); border: 1px solid rgba(180,140,255,.35)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 30px; height: 30px"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/></svg>Academy</button>
+      <button onClick="${go.workshops}" style="height: 92px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 600; background: linear-gradient(135deg, #5b23b8, #34137a); border: 1px solid rgba(180,140,255,.35)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 30px; height: 30px"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Workshops</button>
+      <button onClick="${go.community}" style="height: 92px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 600; background: linear-gradient(135deg, #1d2a8a, #141a55); border: 1px solid rgba(120,140,255,.35)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 30px; height: 30px"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3.5-6 6.5-6s6 2 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c3 0 5 2 5.5 5"/></svg>Community</button>
+    </div>
+    <button onClick="${go.studio}" class="card" style="width: 100%; margin-top: 12px; padding: 14px 16px; display: flex; align-items: center; gap: 14px"><span class="ico" style="background: rgba(245,192,78,.14); color: #f5c04e"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg></span><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 700">Practice Studio</span><span style="font-size: 12px; color: #c3bde0">Practice · Record · Feedback · Chat with teacher</span></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: #f5c04e"><path d="M9 5l7 7-7 7"/></svg></button>
+    <div class="card" style="margin-top: 12px; padding: 12px 14px; display: flex; align-items: center; gap: 12px">
+      <button onClick="${toggleMusic}" aria-label="${music.label}" class="gold" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; flex: none">
+        ${music.on && html`<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="6" y="5" width="4" height="14" fill="#1c1206"/><rect x="14" y="5" width="4" height="14" fill="#1c1206"/></svg>`}
+        ${music.off && html`<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="#1c1206"/></svg>`}
+      </button>
+      <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 11px; letter-spacing: .1em; color: #f5c04e; font-weight: 700">3iii SOUNDS</span><span style="font-size: 14px; font-weight: 600">Tanpura Warm-up (sample)</span><span style="font-size: 12px; color: #c3bde0">${music.status}</span></span>
+    </div>
+    <div style="display: flex; justify-content: space-between; align-items: baseline; margin: 22px 0 12px"><h2 style="margin: 0; font-size: 18px; font-weight: 700">Featured This Week</h2><button onClick="${go.perf}" style="color: #f5c04e; font-size: 14px; font-weight: 600">See All</button></div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+      ${featured.map((f) => html`<button onClick="${f.open}" aria-label="${f.t}" style="height: 130px; border-radius: 12px; overflow: hidden; border: 1px solid rgba(167,139,250,.3)"><img src="${f.img}" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block" /></button>`)}
+    </div>
+  `}
+
+  
+  ${is.perf && html`
+    <h1 style="margin: 4px 0 4px; font-size: 30px; font-weight: 700">Performances</h1>
+    <p style="margin: 0 0 16px; font-size: 14px; color: #d0caec">Original shows, best moments & exclusive episodes</p>
+    <div class="scroll" style="display: flex; gap: 8px; margin: 0 -18px 16px; padding: 0 18px">${perfChips.map((c) => html`<button class="chip ${c.cls}" onClick="${c.pick}">${c.label}</button>`)}</div>
+    <button onClick="${openFinale}" style="position: relative; width: 100%; height: 200px; border-radius: 16px; overflow: hidden; border: 1px solid rgba(167,139,250,.3); display: block">
+      <img src="assets/hero-singer.jpg" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% 30%" />
+      <span style="position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10,7,34,.85) 0%, rgba(10,7,34,0) 60%)"></span>
+      <span style="position: absolute; left: 18px; bottom: 18px; display: flex; flex-direction: column; gap: 4px; text-align: left"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 34px; height: 34px; margin-bottom: 6px"><circle cx="12" cy="12" r="10"/><path d="M10 8.5l5 3.5-5 3.5z" fill="#fff"/></svg><span style="font-size: 12px; color: #e0dbf7">Season 7</span><span style="font-size: 20px; font-weight: 700">Grand Finale</span><span style="width: 90px; height: 3px; background: #f5c04e; border-radius: 2px"></span></span>
+    </button>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px">
+      ${perfList.map((p) => html`<button onClick="${p.open}" style="position: relative; height: 190px; border-radius: 14px; overflow: hidden; border: 1px solid rgba(167,139,250,.3); display: block">
+        <img src="${p.img}" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover" />
+        <span style="position: absolute; inset: 0; background: linear-gradient(0deg, rgba(10,7,34,.92) 0%, rgba(10,7,34,0) 60%)"></span>
+        <span style="position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 6px; text-align: left"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px"><circle cx="12" cy="12" r="10"/><path d="M10 8.5l5 3.5-5 3.5z" fill="#fff"/></svg><span style="font-size: 16px; font-weight: 700; line-height: 1.15">${p.t}</span><span style="font-size: 11px; color: #d0caec">${p.cat} · ${p.len}</span></span>
+      </button>`)}
+    </div>
+  `}
+
+  
+  ${is.video && html`
+    <video src="assets/sample-video.mp4" poster="${vid.img}" controls="${true}" ref="${setVideo}" style="width: 100%; height: 200px; border-radius: 16px; background: #000; object-fit: cover; display: block"></video>
+    <p style="margin: 16px 0 4px; font-size: 13px; color: #d0caec">${vid.sub}</p>
+    <h1 style="margin: 0 0 8px; font-size: 24px; font-weight: 700">${vid.title}</h1>
+    <p style="margin: 0 0 18px; font-size: 14px; line-height: 1.45; color: #d0caec">${vid.desc}</p>
+    <div style="display: flex; gap: 12px">
+      <button class="gold" onClick="${playVideo}" style="flex: 1; height: 50px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 16px"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="#1c1206"/></svg>Watch Now</button>
+      <button onClick="${toggleSave}" aria-label="Save" style="width: 64px; height: 50px; border-radius: 999px; border: 1px solid rgba(255,255,255,.3); display: flex; align-items: center; justify-content: center; color: ${saveColor}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="fill: ${saveFill}"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>
+      <button onClick="${go.toast_share}" aria-label="Share" style="width: 64px; height: 50px; border-radius: 999px; border: 1px solid rgba(255,255,255,.3); display: flex; align-items: center; justify-content: center"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg></button>
+    </div>
+    <div style="display: flex; justify-content: space-between; align-items: baseline; margin: 24px 0 12px"><h2 style="margin: 0; font-size: 18px; font-weight: 700">More from this Season</h2><button onClick="${go.perf}" style="color: #f5c04e; font-size: 14px; font-weight: 600">See All</button></div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+      ${featured.map((f) => html`<button onClick="${f.open}" aria-label="${f.t}" style="position: relative; height: 120px; border-radius: 12px; overflow: hidden; border: 1px solid rgba(167,139,250,.3)"><img src="${f.img}" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block" /><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="position: absolute; left: 8px; bottom: 8px"><circle cx="12" cy="12" r="10"/><path d="M10 8.5l5 3.5-5 3.5z" fill="#fff"/></svg></button>`)}
+    </div>
+  `}
+
+  
+  ${is.academy && html`
+    <h1 style="margin: 4px 0 4px; font-size: 30px; font-weight: 700">Academy</h1>
+    <p style="margin: 0 0 16px; font-size: 14px; color: #d0caec">Learn from industry experts and build your talent</p>
+    <div class="scroll" style="display: flex; gap: 8px; margin: 0 -18px 16px; padding: 0 18px">${acChips.map((c) => html`<button class="chip ${c.cls}" onClick="${c.pick}">${c.label}</button>`)}</div>
+    <button onClick="${go.course}" style="position: relative; width: 100%; height: 200px; border-radius: 16px; overflow: hidden; border: 1px solid rgba(167,139,250,.3); display: block; background: #2a1468">
+      <img src="assets/hero-dancer.jpg" alt="" style="position: absolute; right: -20px; top: 0; height: 100%; width: 60%; object-fit: cover" />
+      <span style="position: absolute; inset: 0; background: linear-gradient(90deg, #2a1468 40%, rgba(42,20,104,0) 75%)"></span>
+      <span style="position: absolute; left: 18px; top: 18px; display: flex; flex-direction: column; gap: 8px; text-align: left; width: 60%"><span style="font-size: 11px; letter-spacing: .08em; color: #f5c04e; font-weight: 700">FEATURED COURSE</span><span style="font-size: 21px; font-weight: 700; line-height: 1.2">Classical Dance Fundamentals</span><span style="display: flex; align-items: center; gap: 10px; font-size: 14px; margin-top: 6px"><span class="gold" style="width: 30px; height: 30px; display: flex; align-items: center; justify-content: center"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="#1c1206"/></svg></span>Start Learning</span></span>
+    </button>
+    <div style="display: flex; justify-content: space-between; align-items: baseline; margin: 22px 0 12px"><h2 style="margin: 0; font-size: 18px; font-weight: 700">Explore Courses</h2><button onClick="${go.toast_more}" style="color: #f5c04e; font-size: 14px; font-weight: 600">See All</button></div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+      ${courses.map((c) => html`<button onClick="${go.course}" class="card" style="overflow: hidden; display: flex; flex-direction: column; text-align: left"><img src="${c.img}" alt="" style="width: 100%; height: 110px; object-fit: cover; display: block" /><span style="padding: 8px 8px 10px; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 13px; font-weight: 700; line-height: 1.2">${c.t}</span><span style="font-size: 11px; color: #c3bde0">${c.n}</span></span></button>`)}
+    </div>
+  `}
+
+  
+  ${is.course && html`
+    <button onClick="${go.lesson}" aria-label="Play course trailer" style="position: relative; width: 100%; height: 210px; border-radius: 16px; overflow: hidden; display: block">
+      <img src="assets/hero-dancer.jpg" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%" />
+      <span style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 62px; height: 62px; border-radius: 50%; border: 2px solid #fff; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M8 5l12 7-12 7z" fill="#fff"/></svg></span>
+    </button>
+    <h1 style="margin: 16px 0 6px; font-size: 23px; font-weight: 700">Classical Dance Fundamentals</h1>
+    <p style="margin: 0 0 16px; font-size: 14px; line-height: 1.45; color: #d0caec">Master the basics of Indian classical dance, technique, expression and stage presence.</p>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 16px; font-size: 12px; color: #e0dbf7">
+      <span style="display: flex; align-items: center; gap: 8px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg>12 Lessons</span>
+      <span style="display: flex; align-items: center; gap: 8px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: #f5c04e"><path d="M6 20v-6M12 20V9M18 20V4"/></svg>Beginner</span>
+      <span style="display: flex; align-items: center; gap: 8px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>3h 20m</span>
+    </div>
+    <button class="gold" onClick="${go.lesson}" style="width: 100%; height: 52px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 16px"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="#1c1206"/></svg>Continue Learning</button>
+    <div style="display: flex; margin: 16px 0 12px; border-bottom: 1px solid rgba(255,255,255,.12)">${ctabs.map((t) => html`<button class="ut ${t.cls}" onClick="${t.pick}">${t.label}</button>`)}</div>
+    ${ct.lessons && html`
+      <div style="display: flex; flex-direction: column; gap: 10px">${lessons.map((l) => html`<button onClick="${go.lesson}" class="card" style="display: flex; align-items: center; gap: 12px; padding: 8px; text-align: left"><img src="${l.img}" alt="" style="width: 92px; height: 60px; border-radius: 10px; object-fit: cover; flex: none" /><span style="flex: 1; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; font-weight: 600">${l.t}</span><span style="font-size: 12px; color: #c3bde0">${l.d}</span></span><span style="flex: none; ${l.mark}">${l.done && html`<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12l5 5 9-10" fill="none" stroke="#1c1206" stroke-width="3"/></svg>`}</span></button>`)}</div>
+    `}
+    ${ct.about && html`<p style="margin: 0; font-size: 14px; line-height: 1.55; color: #d8d3f0">A 12-lesson beginner course covering posture, hand gestures, footwork and expression. Each lesson has a practice mode where you mirror the instructor, record yourself and get feedback. (Sample course description.)</p>`}
+    ${ct.instructor && html`<div class="card" style="display: flex; gap: 14px; align-items: center; padding: 14px"><img src="assets/t-dance.jpg" alt="" style="width: 60px; height: 60px; border-radius: 50%; object-fit: cover" /><span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 16px; font-weight: 700">Instructor Name</span><span style="font-size: 13px; color: #c3bde0">Classical dance · sample profile</span></span></div>`}
+  `}
+
+  
+  ${is.lesson && html`
+    <div style="display: flex; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.06); margin-bottom: 14px">${ltabs.map((t) => html`<button class="tab ${t.cls}" onClick="${t.pick}">${t.label}</button>`)}</div>
+    ${lt.lesson && html`
+      <video src="assets/sample-video.mp4" poster="assets/hero-dancer.jpg" controls="${true}" style="width: 100%; height: 200px; border-radius: 16px; background: #000; object-fit: cover; display: block"></video>
+      <p style="margin: 14px 0 2px; font-size: 13px; color: #f5c04e">Classical Dance Fundamentals</p>
+      <h1 style="margin: 0 0 14px; font-size: 22px; font-weight: 700">02. Basic Postures (Sthanas)</h1>
+      <div style="display: flex; gap: 14px; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,.12)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: #f5c04e; width: 28px; height: 28px"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg><span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 600">Lesson Overview</span><span style="font-size: 13px; color: #d0caec">Learn the core postures and body alignment.</span></span></div>
+      <div style="display: flex; gap: 14px; padding: 12px 0"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: #f5c04e; width: 28px; height: 28px"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 15px; font-weight: 600">What You’ll Learn</span><span style="font-size: 13px; color: #e0dbf7">✓ Basic sthanas (postures)</span><span style="font-size: 13px; color: #e0dbf7">✓ Body alignment & balance</span></span></div>
+      <div style="display: flex; gap: 10px; margin-top: 8px">
+        <button class="${completeCls}" onClick="${toggleDone}" style="flex: 1.2; height: 50px; border-radius: 999px; font-size: 15px; font-weight: 700; text-align: center; border: 1px solid rgba(255,255,255,.3)">${completeLabel}</button>
+        <button onClick="${go.toast_next}" style="flex: 1; height: 50px; border-radius: 999px; border: 1px solid rgba(255,255,255,.3); font-size: 15px; text-align: center">Next Lesson ›</button>
+      </div>
+    `}
+    ${lt.practice && html`
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+        <div style="position: relative; height: 250px; border-radius: 14px; overflow: hidden"><img src="assets/instructor.jpg" alt="Instructor demonstrating" style="width: 100%; height: 100%; object-fit: cover; transform: ${mirrorFlip}" /><span class="gold" style="position: absolute; top: 10px; left: 10px; padding: 4px 10px; font-size: 11px">Instructor</span></div>
+        <div style="position: relative; height: 250px; border-radius: 14px; overflow: hidden"><img src="assets/your-practice.jpg" alt="Your practice camera" style="width: 100%; height: 100%; object-fit: cover" /><span style="position: absolute; top: 10px; left: 10px; padding: 4px 10px; font-size: 11px; border-radius: 999px; background: rgba(255,255,255,.85); color: #1c1206; font-weight: 700">Your Practice</span>${recording && html`<span style="position: absolute; bottom: 10px; left: 10px; padding: 4px 10px; font-size: 11px; border-radius: 999px; background: #e11d48; font-weight: 700">● REC 00:${recSecs}</span>`}</div>
+      </div>
+      <div style="display: flex; gap: 14px; margin: 18px 0"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: #f5c04e; width: 30px; height: 30px"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg><span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 17px; font-weight: 700">Practice Mode</span><span style="font-size: 13px; color: #d0caec">Mirror the instructor, record and review your performance.</span></span></div>
+      <div style="display: flex; gap: 8px">${pmodes.map((m) => html`<button class="mode ${m.cls}" onClick="${m.pick}">${m.label}</button>`)}</div>
+      <div style="display: flex; justify-content: space-between; margin: 20px 0 8px; font-size: 14px"><span style="font-weight: 600">Lesson Progress</span><span style="color: #d0caec">${progress.text}</span></div>
+      <div style="height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden"><div style="height: 100%; width: ${progress.pct}; background: linear-gradient(90deg, #f9da84, #d9a036)"></div></div>
+    `}
+    ${lt.resources && html`
+      <div style="display: flex; flex-direction: column; gap: 10px">${resources.map((r) => html`<button onClick="${go.toast_dl}" class="card" style="display: flex; align-items: center; gap: 12px; padding: 14px; text-align: left"><span class="ico" style="background: rgba(245,192,78,.14); color: #f5c04e"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M12 10v6M9 13l3 3 3-3"/></svg></span><span style="flex: 1; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 14px; font-weight: 600">${r.t}</span><span style="font-size: 12px; color: #c3bde0">${r.s}</span></span></button>`)}</div>
+    `}
+  `}
+
+  
+  ${is.workshops && html`
+    <h1 style="margin: 4px 0 4px; font-size: 30px; font-weight: 700">Workshops</h1>
+    <p style="margin: 0 0 16px; font-size: 14px; color: #d0caec">Hands-on sessions with industry experts</p>
+    <div style="position: relative; height: 240px; border-radius: 16px; overflow: hidden; border: 1px solid rgba(167,139,250,.35); background: #2a1468">
+      <img src="assets/hero-dancer.jpg" alt="" style="position: absolute; right: -30px; top: 0; height: 100%; width: 58%; object-fit: cover" />
+      <div style="position: absolute; inset: 0; background: linear-gradient(90deg, #2a1468 45%, rgba(42,20,104,0) 78%)"></div>
+      <div style="position: absolute; left: 18px; top: 20px; right: 120px; display: flex; flex-direction: column; gap: 10px">
+        <span style="font-size: 13px; color: #f5c04e">Upcoming Workshop</span>
+        <span style="font-size: 22px; font-weight: 700; line-height: 1.2">Classical Dance Masterclass</span>
+        <span style="font-size: 13px; color: #e0dbf7">24 Aug · Kolkata</span>
+        <button class="gold" onClick="${bookMaster}" style="align-self: flex-start; height: 42px; padding: 0 18px; font-size: 14px; margin-top: 4px">Register Now ›</button>
+      </div>
+    </div>
+    <div style="display: flex; justify-content: space-between; align-items: baseline; margin: 22px 0 12px"><h2 style="margin: 0; font-size: 18px; font-weight: 700">Upcoming Workshops</h2><button onClick="${go.toast_more}" style="color: #f5c04e; font-size: 14px; font-weight: 600">See All</button></div>
+    <div style="display: flex; flex-direction: column; gap: 10px">${workshops.map((w) => html`<button onClick="${w.book}" class="card" style="display: flex; align-items: center; gap: 12px; overflow: hidden; text-align: left"><img src="${w.img}" alt="" style="width: 110px; height: 90px; object-fit: cover; flex: none" /><span style="flex: 1; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 15px; font-weight: 600; line-height: 1.25">${w.t}</span><span style="font-size: 12px; color: #c3bde0">${w.when} · ${w.where}</span></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="margin-right: 12px"><path d="M9 5l7 7-7 7"/></svg></button>`)}</div>
+  `}
+
+  
+  ${is.booked && html`
+    <div style="display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 30px; gap: 14px">
+      <span class="gold" style="width: 84px; height: 84px; display: flex; align-items: center; justify-content: center"><svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><path d="M5 12l5 5 9-10" fill="none" stroke="#1c1206" stroke-width="2.6" stroke-linecap="round"/></svg></span>
+      <h1 style="margin: 0; font-size: 26px; font-weight: 700">You’re registered!</h1>
+      <p style="margin: 0; font-size: 15px; color: #d0caec">${booking.t}</p>
+      <div class="card" style="width: 100%; padding: 16px; display: flex; flex-direction: column; gap: 10px; text-align: left; font-size: 14px; margin-top: 8px">
+        <span style="display: flex; justify-content: space-between"><span style="color: #c3bde0">Date</span><span>${booking.when}</span></span>
+        <span style="display: flex; justify-content: space-between"><span style="color: #c3bde0">City</span><span>${booking.where}</span></span>
+        <span style="display: flex; justify-content: space-between"><span style="color: #c3bde0">Ticket</span><span>Sample ticket #3III-0001</span></span>
+      </div>
+      <button class="gold" onClick="${go.myspace}" style="width: 100%; height: 52px; font-size: 16px; text-align: center; margin-top: 6px">View in My Space</button>
+      <button onClick="${go.workshops}" style="font-size: 14px; color: #f5c04e">Back to Workshops</button>
+    </div>
+  `}
+
+  
+  ${is.community && html`
+    <h1 style="margin: 4px 0 4px; font-size: 30px; font-weight: 700">Community</h1>
+    <p style="margin: 0 0 16px; font-size: 14px; color: #d0caec">Connect, share, and grow with fellow artists</p>
+    <div class="scroll" style="display: flex; gap: 8px; margin: 0 -18px 16px; padding: 0 18px">${comChips.map((c) => html`<button class="chip ${c.cls}" onClick="${c.pick}">${c.label}</button>`)}</div>
+    ${com.showPost && html`
+    <div class="card" style="padding: 14px; margin-bottom: 12px">
+      <div style="display: flex; align-items: center; gap: 12px"><img src="assets/av-ananya.jpg" alt="" style="width: 46px; height: 46px; border-radius: 50%; object-fit: cover" /><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">Ananya Sen</span><span style="font-size: 12px; color: #c3bde0">Student · 2h ago</span></span></div>
+      <p style="margin: 12px 0; font-size: 14px; line-height: 1.45">Completed my first workshop at 3III Academy! An amazing learning experience!</p>
+      <img src="assets/community.jpg" alt="" style="width: 100%; height: 160px; object-fit: cover; border-radius: 12px; display: block" />
+      <div style="display: flex; align-items: center; gap: 22px; margin-top: 10px; font-size: 14px">
+        <button onClick="${toggleLike}" class="${likeCls}" style="display: flex; align-items: center; gap: 6px; min-height: 44px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>${likes}</button>
+        <button onClick="${go.toast_comments}" style="display: flex; align-items: center; gap: 6px; min-height: 44px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l1.5-3.5A7 7 0 1 1 9 18.5z"/></svg>24</button>
+        <button onClick="${go.toast_share}" aria-label="Share" style="min-height: 44px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg></button>
+      </div>
+    </div>
+    `}
+    ${com.showAud && html`
+    <div class="card" style="padding: 14px">
+      <div style="display: flex; align-items: center; gap: 12px"><img src="assets/av-academy.jpg" alt="" style="width: 46px; height: 46px; border-radius: 50%; object-fit: cover" /><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">3III Academy <span style="color: #4c8dff">✔</span></span><span style="font-size: 12px; color: #c3bde0">Official · 1d ago</span></span></div>
+      <button onClick="${go.toast_audition}" style="position: relative; width: 100%; height: 120px; margin-top: 12px; border-radius: 12px; overflow: hidden; display: block; background: linear-gradient(135deg, #3a1690, #6d28d9)">
+        <img src="assets/aud-mic.jpg" alt="" style="position: absolute; right: 0; top: 0; height: 100%; width: 34%; object-fit: cover" />
+        <span style="position: absolute; left: 16px; top: 22px; display: flex; flex-direction: column; gap: 8px; text-align: left"><span style="font-size: 24px; font-weight: 700; color: #f5c04e">Auditions Open</span><span style="font-size: 13px">Season 8 – Be Part of the Show ›</span></span>
+      </button>
+    </div>
+    `}
+  `}
+
+  
+  ${is.studio && html`
+    <div style="display: flex; gap: 8px; margin-bottom: 12px">${discs.map((d) => html`<button class="chip ${d.cls}" onClick="${d.pick}" style="flex: 1">${d.label}</button>`)}</div>
+    <h1 style="margin: 0 0 12px; font-size: 22px; font-weight: 700; text-align: center">${st.title}</h1>
+    <div style="display: flex; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.06); margin-bottom: 14px">${stabs.map((t) => html`<button class="tab ${t.cls}" onClick="${t.pick}" style="font-size: 13px">${t.label}</button>`)}</div>
+    ${sv.practice && html`
+      <div style="position: relative; height: 270px; border-radius: 16px; overflow: hidden; background: #000">
+        <img src="${st.live}" alt="Live practice video" style="width: 100%; height: 100%; object-fit: cover; opacity: ${camOpacity}" />
+        ${call.on && html`<span style="position: absolute; top: 10px; left: 10px; padding: 4px 10px; border-radius: 999px; background: rgba(0,0,0,.55); font-size: 12px"><span style="color: #ff4d6d">●</span> Live Practice</span>
+        <span style="position: absolute; top: 10px; right: 10px; width: 84px; border-radius: 10px; overflow: hidden; border: 2px solid rgba(255,255,255,.6); background: #000"><img src="${st.teacher}" alt="" style="width: 100%; height: 76px; object-fit: cover; display: block" /><span style="display: block; text-align: center; font-size: 11px; padding: 3px 0">${st.who}</span></span>`}
+        ${call.off && html`<span style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: rgba(10,7,34,.75)"><span style="font-size: 16px; font-weight: 600">Session ended</span><button class="gold" onClick="${toggleCall}" style="height: 44px; padding: 0 22px; font-size: 14px">Rejoin with ${st.who}</button></span>`}
+        <div style="position: absolute; left: 0; right: 0; bottom: 12px; display: flex; justify-content: center; gap: 16px">
+          <button onClick="${toggleMic}" aria-label="Microphone" style="width: 46px; height: 46px; border-radius: 50%; background: ${micBg}; display: flex; align-items: center; justify-content: center"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+          <button onClick="${toggleCam}" aria-label="Camera" style="width: 46px; height: 46px; border-radius: 50%; background: ${camBg}; display: flex; align-items: center; justify-content: center"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg></button>
+          <button onClick="${toggleCall}" aria-label="End or start session" style="width: 46px; height: 46px; border-radius: 50%; background: ${callBg}; display: flex; align-items: center; justify-content: center"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14c5-4 13-4 18 0l-2 3-4-1v-2a10 10 0 0 0-6 0v2l-4 1z"/></svg></button>
+        </div>
+      </div>
+      <h2 style="margin: 18px 0 10px; font-size: 16px; font-weight: 700">My Practice</h2>
+      <div style="display: flex; flex-direction: column; gap: 8px">${st.recs.map((r) => html`<button onClick="${go.toast_rec}" class="card" style="display: flex; align-items: center; gap: 12px; padding: 8px; text-align: left"><img src="${r.img}" alt="" style="width: 96px; height: 56px; border-radius: 8px; object-fit: cover" /><span style="flex: 1; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 14px; font-weight: 600">${r.t}</span><span style="font-size: 12px; color: #c3bde0">${r.d}</span></span></button>`)}</div>
+    `}
+    ${sv.recordings && html`
+      <div style="display: flex; flex-direction: column; gap: 10px">${st.recs.map((r) => html`<div class="card" style="padding: 10px; display: flex; flex-direction: column; gap: 10px"><div style="display: flex; gap: 12px; align-items: center"><img src="${r.img}" alt="" style="width: 96px; height: 56px; border-radius: 8px; object-fit: cover" /><span style="flex: 1; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 14px; font-weight: 600">${r.t}</span><span style="font-size: 12px; color: #c3bde0">${r.d}</span></span></div><p style="margin: 0; font-size: 13px; line-height: 1.45; color: #e0dbf7"><span style="color: #f5c04e; font-weight: 700">Teacher feedback: </span>${r.fb}</p></div>`)}</div>
+    `}
+    ${sv.chat && html`
+      <div style="display: flex; flex-direction: column; gap: 10px; min-height: 380px">
+        ${chat.map((m) => html`<div style="display: block; ${m.style}">${m.text}</div>`)}
+      </div>
+      <div style="display: flex; gap: 8px; margin-top: 12px"><label class="field" style="flex: 1; height: 48px"><input type="text" placeholder="Message your teacher…" aria-label="Message" value="${draft}" onInput="${onDraft}" /></label><button class="gold" onClick="${send}" style="width: 72px; height: 48px; font-size: 14px; text-align: center">Send</button></div>
+    `}
+  `}
+
+  
+  ${is.myspace && html`
+    <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 18px"><span class="gold" style="width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; font-size: 22px">YN</span><span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 20px; font-weight: 700">Your Name</span><span style="font-size: 13px; color: #c3bde0">Student · Dance & Music</span></span></div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 18px">
+      <div class="card" style="padding: 12px; text-align: center"><div style="font-size: 22px; font-weight: 800; color: #f5c04e">${progress.done}</div><div style="font-size: 11px; color: #c3bde0">Lessons done</div></div>
+      <div class="card" style="padding: 12px; text-align: center"><div style="font-size: 22px; font-weight: 800; color: #f5c04e">${savedCount}</div><div style="font-size: 11px; color: #c3bde0">Saved</div></div>
+      <div class="card" style="padding: 12px; text-align: center"><div style="font-size: 22px; font-weight: 800; color: #f5c04e">${bookingCount}</div><div style="font-size: 11px; color: #c3bde0">Bookings</div></div>
+    </div>
+    <div class="card" style="padding: 14px; margin-bottom: 14px"><div style="display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 8px"><span style="font-weight: 600">Classical Dance Fundamentals</span><span style="color: #d0caec">${progress.pctText}</span></div><div style="height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden"><div style="height: 100%; width: ${progress.pct}; background: linear-gradient(90deg, #f9da84, #d9a036)"></div></div></div>
+    <div style="display: flex; flex-direction: column; gap: 8px">${menu.map((m) => html`<button onClick="${m.go}" class="card" style="display: flex; align-items: center; justify-content: space-between; padding: 0 16px; height: 52px; font-size: 15px"><span>${m.label}</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: #f5c04e"><path d="M9 5l7 7-7 7"/></svg></button>`)}</div>
+  `}
+
+  
+  ${is.notif && html`
+    <h1 style="margin: 4px 0 16px; font-size: 28px; font-weight: 700">Notifications</h1>
+    <div style="display: flex; flex-direction: column; gap: 10px">${notifs.map((n) => html`<button onClick="${n.go}" class="card" style="display: flex; gap: 12px; padding: 14px; text-align: left; align-items: flex-start"><span style="width: 10px; height: 10px; border-radius: 50%; background: #f5c04e; margin-top: 5px; flex: none"></span><span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; font-weight: 600">${n.t}</span><span style="font-size: 12px; color: #c3bde0">${n.s}</span></span></button>`)}</div>
+  `}
+
+  </div>
+
+  
+  <nav style="flex: none; display: flex; padding: 0 6px 18px; background: rgba(12,9,38,.96); border-top: 1px solid rgba(167,139,250,.18)" aria-label="Main">
+    <button class="nav ${nav.home}" onClick="${go.home}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+    <button class="nav ${nav.perf}" onClick="${go.perf}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z"/></svg>Performances</button>
+    <button class="nav ${nav.academy}" onClick="${go.academy}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/></svg>Academy</button>
+    <button class="nav ${nav.workshops}" onClick="${go.workshops}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Workshops</button>
+    <button class="nav ${nav.community}" onClick="${go.community}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3.5-6 6.5-6s6 2 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c3 0 5 2 5.5 5"/></svg>Community</button>
+  </nav>
+</div>
+`}
+
+${hasToast && html`
+  <div role="status" style="position: absolute; left: 24px; right: 24px; bottom: 96px; padding: 12px 16px; border-radius: 14px; background: #f5c04e; color: #1c1206; font-size: 14px; font-weight: 600; text-align: center">${toast}</div>
+`}
+</div>`; }
+}
+render(html`<${App} />`, document.getElementById('root'));
+function fit() {
+  const r = document.getElementById('root');
+  if (window.innerWidth <= 500) { r.style.transform = 'none'; return; }
+  const s = Math.min(1, (window.innerHeight - 40) / 864);
+  r.style.transform = 'scale(' + s + ')';
+}
+window.addEventListener('resize', fit); fit();
+</script>
+</body>
+</html>
